@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Where to put things</title>
+<style>
+/*KIT_CSS*/
+:root{--s0:#f1f5f9;--s1:#cddafb;--s2:#8fa9f2;--s3:#3f5fd6;--s4:#1b2c78;--t0:#475569;--t1:#1e293b;--t2:#0f172a;--t3:#fff;--t4:#fff;--mv:#c2410c;--way:#dfe5ee}
+[data-theme=dark]{--s0:#232840;--s1:#2f3f7c;--s2:#4a63c4;--s3:#8ea6f7;--s4:#dbe4ff;--t0:#a8b3c7;--t1:#e2e8f0;--t2:#fff;--t3:#0f172a;--t4:#0f172a;--mv:#fb923c;--way:#343b55}
+.ctr{max-width:1360px}
+.lead{font-size:1.02rem;margin:14px 0}.lead b{color:var(--brand-text)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+@media(max-width:900px){.two{grid-template-columns:1fr}.tiles{grid-template-columns:1fr 1fr}}
+.tiles .cl{font-size:.76rem;color:var(--txt2);font-weight:600}.tiles .cv{font-size:1.35rem;font-weight:800}.tiles .cg{font-size:.76rem;color:var(--txt2)}
+.slide{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.slide label{font-weight:700}
+.slide input{flex:1;min-width:180px;accent-color:var(--brand);height:28px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:92px;width:100%}
+.bars div{flex:1;background:var(--s1);border-radius:3px 3px 0 0;min-height:2px;position:relative}.bars .on{background:var(--brand)}
+.bars span{position:absolute;top:-17px;left:0;right:0;text-align:center;font-size:.7rem;color:var(--txt)}
+.cap{font-size:.78rem;color:var(--txt2);margin-top:6px}
+.map{width:100%;height:auto;display:block}.mapbox{overflow-x:auto}
+.map text{font-size:10px;fill:var(--txt2)}.map .c{stroke:var(--bdr);stroke-width:.6;cursor:pointer}
+.map .s0{fill:var(--s0)}.map .s1{fill:var(--s1)}.map .s2{fill:var(--s2)}.map .s3{fill:var(--s3)}.map .s4{fill:var(--s4)}
+.map .t0{fill:var(--t0)}.map .t1{fill:var(--t1)}.map .t2{fill:var(--t2)}.map .t3{fill:var(--t3)}.map .t4{fill:var(--t4)}
+.map .e{fill:transparent;stroke-dasharray:2 2;stroke:var(--txt2)}.map .f{stroke:var(--txt);stroke-width:1.8}.map .m{stroke:var(--mv);stroke-width:2.2}
+.map .w{fill:var(--way)}.map .shut{fill:url(#x)}.map text.n,.map text.v{pointer-events:none}.map text.n{fill:var(--mv);font-weight:800;font-size:9px;paint-order:stroke;stroke:var(--card);stroke-width:2.5px}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.78rem;margin:8px 0;align-items:center}.key i{display:inline-block;width:20px;height:13px;border:1px solid var(--bdr);margin-right:5px;vertical-align:-2px;border-radius:2px}
+ol.mv{list-style:none}.mv li{border-top:1px solid var(--bdr);padding:12px 0;display:grid;grid-template-columns:34px 1fr 300px;gap:10px}.mv li:first-child{border:0}
+.mv li.off{opacity:.45}.mv .no{font-weight:800;font-size:1.1rem;color:var(--mv)}.mv .do{font-size:.84rem;color:var(--txt2)}
+.mv dl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:.76rem;text-align:right}.mv dt{color:var(--txt2)}.mv dd{font-weight:700;font-size:.92rem}
+@media(max-width:700px){.mv li{grid-template-columns:26px 1fr}.mv dl{grid-column:2;text-align:left}}
+.note h3{margin-top:10px}.note ul,.plain ul{margin-left:18px}.note li,.plain li{margin:3px 0;overflow-wrap:anywhere}
+footer{color:var(--txt2);font-size:.76rem;padding:12px 2px}
+</style>
+</head>
+<body>
+<div class="ctr">
+  <div class="hdr"><div class="hdr-l"><div class="hdr-t"><h1>Where to put things, to walk less</h1><p id="sub"></p></div></div>
+    <button class="tb" id="theme" type="button">Dark mode</button></div>
+  <p class="lead" id="lead"></p>
+  <div id="main"></div>
+  <div class="stit" id="mh">The move list, best first</div>
+  <div class="cd"><ol class="mv" id="moves"></ol></div>
+  <div class="stit">What to know first</div>
+  <div class="two"><div class="cd note" id="notes"></div><div class="cd plain" id="plain"></div></div>
+  <footer>Built by Dylan Krpan. A suggestion only: a person decides what moves.</footer>
+</div>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>/*KIT_JS*/</script>
+<script>
+"use strict";
+const D=JSON.parse(document.getElementById("data").textContent),$=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=n=>Math.round(n).toLocaleString("en-US"),km=m=>(m/1000).toFixed(2)+" km",N=D.moves.length,start=D.layouts[0].total;
+const pc=k=>100*(1-D.layouts[k].total/start),kept=D.tests.map(t=>t[1]/t[0]);
+const band=k=>kept.length>1&&pc(k)>0?[pc(k)*(Math.min(...kept)-D.spread),Math.min(100,pc(k)*(Math.max(...kept)+D.spread))].map(Math.round):null;
+const range=k=>{const b=band(k);return b?`${b[0]}% to ${b[1]}%`:pc(k)>0?"not known":"nothing yet"};
+const weeks=w=>typeof w==="string"?w:w<1?"under a week":w.toFixed(1)+" weeks";
+document.title=D.name+": where to put things";
+$("sub").textContent=`${D.name}. Orders from ${D.from} to ${D.to}, about ${num(D.trips)} trips a week.`;
+$("lead").innerHTML=N?`Making <b>${N} move${N>1?"s":""}</b> would have cut picking walks from ${km(start)} to <b>${km(D.layouts[N].total)} a week</b> on these past orders, ${pc(N).toFixed(0)}% less. `+
+  (band(N)?`Later orders always differ, so expect somewhere from <b>${range(N)}</b>.`:"There aren't enough weeks of orders to say how well that will hold.")
+  :`<b>${D.full?"Nothing can be moved yet.":"It isn't worth moving anything."}</b> Picking walks add up to ${km(start)} a week, and ${D.full?`the swaps that would help need an empty place to go through. Free up a place and run this again.`:`no move saves enough to pay for its own work within ${D.ahead} weeks.`}`;
+
+/* ---- the map: each aisle drawn lying down, as if facing its shelves, door end on the left ---- */
+const vis=Object.values(D.layouts[0].visits).sort((a,b)=>a-b),q=f=>Math.max(1,Math.round(vis[Math.floor(vis.length*f)]||1));
+const cuts=[Math.max(2,q(.5)),0,0];cuts[1]=Math.max(cuts[0]+1,q(.8));cuts[2]=Math.max(cuts[1]+1,q(.95));
+const shade=x=>(v=>v<1?0:v<cuts[0]?1:v<cuts[1]?2:v<cuts[2]?3:4)(Math.round(x));
+const CW=36,CH=16,XW=18,L=24,WAY=16;
+function geometry(){
+  const ms=[...new Set(D.places.map(p=>p[2]))],cs=new Set(D.crossings.map(c=>c[0])),cols=[...new Set([...ms,...cs,D.door[1]])].sort((a,b)=>a-b),x={};let at=L;
+  for(const m of cols){x[m]=at;at+=ms.includes(m)?CW:XW}
+  const rows={};let y=16;
+  for(const [a] of D.aisles){
+    const bays={};for(const p of D.places)if(p[1]===a)((bays[p[2]]??={})[p[3]]??=[]).push(p);
+    const sides=[[],[]];for(const m in bays)Object.values(bays[m]).forEach((b,n)=>sides[n%2].push(b.sort((u,v)=>(v[4]??1e9)-(u[4]??1e9))));
+    const h=sides.map(s=>Math.max(0,...s.map(b=>b.length))*CH);
+    rows[a]={way:y+h[0],cells:[]};
+    sides[0].forEach(b=>b.forEach((p,n)=>rows[a].cells.push([p,x[p[2]],y+h[0]-(b.length-n)*CH])));
+    sides[1].forEach(b=>b.forEach((p,n)=>rows[a].cells.push([p,x[p[2]],y+h[0]+WAY+n*CH])));
+    y+=h[0]+h[1]+WAY+12;
+  }
+  return {x,rows,w:at+4,h:y,wide:m=>ms.includes(+m)?CW:XW};
+}
+const G=geometry();
+function map(k,upto){
+  const S=D.layouts[k],mark={};
+  D.moves.slice(0,upto).forEach((m,n)=>{for(const p of [m.from,m.to])(mark[p]??=[]).push(n+1)});
+  let s=`<defs><pattern id="x" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V5" stroke="var(--txt2)" stroke-width="1.6"/></pattern></defs>`;
+  D.crossings.slice().sort((a,b)=>b[2]-a[2]).forEach(([m,over,open])=>{for(let i=1;i<over.length;i++){const a=G.rows[over[i-1]].way,b=G.rows[over[i]].way;
+    s+=(open?"":`<rect x="${G.x[m]+3}" y="${a+WAY}" width="${XW-6}" height="${b-a-WAY}" style="fill:var(--bg)"/>`)+`<rect class="${open?"w":"shut"}" x="${G.x[m]+3}" y="${a+(open?0:WAY)}" width="${XW-6}" height="${b-a-(open?0:WAY)}"><title>${open?"Way through":"Way through is closed"}</title></rect>`}});
+  for(const [a,dir] of D.aisles){const r=G.rows[a],end=Math.max(...r.cells.map(c=>c[1]+CW),...D.crossings.filter(c=>c[1].includes(a)).map(c=>G.x[c[0]]+XW-3),L+XW);
+    s+=`<rect class="w" x="${L}" y="${r.way}" width="${end-L}" height="${WAY}"/><text x="6" y="${r.way+12}" style="font-weight:700">${esc(a)}</text>`;
+    if(dir!=="both")for(let i=L+30;i<end-60;i+=56)s+=`<text x="${i}" y="${r.way+12}">${dir==="up"?"→":"←"} one way</text>`,i+=40;
+    for(const [p,x,y] of r.cells){const v=S.visits[p[0]]||0,held=S.at[p[0]],c=shade(v),n=mark[p[0]];
+      s+=`<rect class="c ${held?"s"+c:"e"}${p[5]?" f":""}${n?" m":""}" data-p="${esc(p[0])}" x="${x+1}" y="${y+1}" width="${CW-2}" height="${CH-2}" rx="2"><title>${esc(tell(p,S))}</title></rect>`;
+      if(!p[6])s+=`<rect class="shut" style="pointer-events:none" x="${x+1}" y="${y+1}" width="${CW-2}" height="${CH-2}"/>`;
+      else if(held)s+=`<text class="v t${c}" x="${x+CW-5}" y="${y+12}" text-anchor="end">${Math.round(v)}</text>`;
+      if(n)s+=`<text class="n" x="${x+3}" y="${y+11}">${n.join(",")}</text>`}}
+  const d=G.rows[D.door[0]].way,dx=G.x[D.door[1]];
+  s+=`<path d="M${dx} ${d+2}h8v12h-8z" fill="var(--mv)"/><text x="0" y="10">Door: orange block, aisle ${esc(D.door[0])}</text>`;
+  return `<svg class="map" viewBox="0 0 ${G.w} ${G.h}" style="min-width:${Math.min(G.w*.8,2000)}px" role="img" aria-label="Map of places with stops per week">${s}</svg>`;
+}
+const tell=(p,S)=>`${p[0]}${p[4]==null?"":", "+p[4]+" cm up"}: ${S.at[p[0]]||"empty"}, ${(S.visits[p[0]]||0).toFixed(1)} stops a week`+(p[5]?". Nobody may touch this place":"")+(p[6]?"":". Can't be reached")+(p[7]?". Size not known":"")+(p[8]?". Area: "+p[8]:"");
+
+$("main").innerHTML=(N?`<div class="cd slide"><label for="k">How many moves to make: <span id="kn"></span></label><input id="k" type="range" min="0" max="${N}" value="${N}">
+  <div class="bars" id="bars" role="img" aria-label="Walking saved per week after each number of moves" style="margin-top:20px"></div><div class="cap">Metres saved per week after 1, 2, 3... moves. Everything is worked out again after each move, because moving one item changes what moving another is worth.</div></div><div class="tiles" id="tiles"></div>`:"")+
+  `<div class="cd"><div class="key" id="key"></div><div class="two" style="margin:0"><div><h3>Now</h3><div class="mapbox">${map(0,0)}</div></div>${N?`<div><h3 id="after"></h3><div class="mapbox" id="m2"></div></div>`:""}</div><p class="cap" id="pick" aria-live="polite">Click a place to see what is in it.</p></div>`;
+const to=(a,b)=>b>a?a+" to "+b:""+a,names=["0",to(1,cuts[0]-1),to(cuts[0],cuts[1]-1),to(cuts[1],cuts[2]-1),cuts[2]+" or more"];
+$("key").innerHTML="<b>Stops a week (the number in each place):</b>"+names.map((n,i)=>`<span><i style="background:var(--s${i})"></i>${n}</span>`).join("")+
+  `<span><i style="border:1px dashed var(--txt2)"></i>empty</span><span><i style="border:2px solid var(--txt)"></i>not to be touched</span><span><i style="background:repeating-linear-gradient(45deg,var(--txt2) 0 2px,transparent 2px 5px)"></i>closed or can't be reached</span>`+(N?`<span><i style="border:2px solid var(--mv)"></i>changed, with its move number</span>`:"");
+let shown=N;
+function show(k){
+  shown=k;$("kn").textContent=`${k} of ${N}`;const saved=start-D.layouts[k].total,work=D.moves.slice(0,k).reduce((a,m)=>a+m.effort,0);
+  const top=start-D.layouts[N].total;$("bars").innerHTML=D.moves.map((_,i)=>{const v=start-D.layouts[i+1].total;return `<div class="${i<k?"on":""}" style="height:${Math.max(0,v/top*75).toFixed(1)}px"><span>${num(v)}</span></div>`}).join("");
+  $("tiles").innerHTML=[["Walking per week",km(D.layouts[k].total),`${km(start)} now`],["Saved on past orders",k?pc(k).toFixed(1)+"%":"0%",`${num(saved)} m a week`],
+    ["Expect on later orders",k?range(k):"0%",kept.length>1?"judged by hiding your own latest weeks":"needs more weeks of orders"],["Work to make the moves",km(work),!k?"no moves":saved>0?`pays back in ${weeks(work/saved)}`:"pays back only with the next move"]]
+    .map(([l,v,g])=>`<div class="cd"><div class="cl">${l}</div><div class="cv">${v}</div><div class="cg">${g}</div></div>`).join("");
+  $("after").textContent=k?`After ${k} move${k>1?"s":""}`:"After no moves";$("m2").innerHTML=map(k,k);
+  document.querySelectorAll("#moves li").forEach((li,i)=>li.classList.toggle("off",i>=k));
+}
+$("moves").innerHTML=D.moves.map((m,i)=>`<li><div class="no">${i+1}</div><div><b>${esc(m.item)}</b> (${esc(m.code)}) from ${esc(m.from)} to <b>${esc(m.to)}</b>${m.swap?`, swapping with ${esc(m.swap)}`:""}
+  <div class="do">${m.work.length>1?m.work.map((w,n)=>`${n+1}. ${esc(w[0])}: ${esc(w[1])} to ${esc(w[2])}${n?"":" for now"}`).join("<br>"):"The place is empty, so it is one carry."}</div></div>
+  <dl><div><dt>Saves a week</dt><dd>${num(m.saving)} m</dd></div><div><dt>Work</dt><dd>${num(m.effort)} m</dd></div><div><dt>Pays back in</dt><dd>${weeks(m.payback)}</dd></div></dl></li>`).join("")||"<li style='display:block'>No moves to make.</li>";
+$("notes").innerHTML=D.notes.map(([h,l])=>`<h3>${esc(h)}</h3><ul>${l.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`).join("")||"<h3>Nothing was held back or left out</h3>";
+$("plain").innerHTML=`<h3>What this is, and isn't</h3><ul>
+<li><b>It measures walking distance, not anyone's speed.</b> It must not be used to time, rank or judge the people who pick. It never reads who picked an order.</li>
+<li><b>It isn't safety advice.</b> The limits on size, weight, height and what stays apart are the ones in your files. Check them yourself before moving anything.</li>
+<li>Every trip is measured the same way in both maps: from the door, to every place it needs, back to the door, by the shortest way through the aisles. Real walks are longer.</li>
+<li>Only orders from the last ${esc(D.weeks)} weeks count, so a season that starts later can't be seen. Items that are new, falling or about to end are not moved closer.</li>
+<li>Work counts walking with the cart, plus ${num(D.handling)} m for each load as a stand-in for loading and unloading. That is an assumption: change it to suit.</li>
+${D.tests.length?`<li>How the expected range is made: your latest weeks were hidden and moves were chosen without them. Promised, then achieved on the hidden weeks: ${D.tests.map(t=>`${t[0]}% then ${t[1]}%`).join("; ")}. The range is widened, because a few checks aren't many.</li>`:""}</ul>`;
+$("theme").onclick=()=>{const h=document.documentElement,d=h.getAttribute("data-theme")!=="dark";d?h.setAttribute("data-theme","dark"):h.removeAttribute("data-theme");$("theme").textContent=d?"Light mode":"Dark mode"};
+document.addEventListener("click",e=>{const c=e.target.closest&&e.target.closest("[data-p]");if(!c)return;const p=D.places.find(p=>p[0]===c.dataset.p);
+  $("pick").textContent="Now "+tell(p,D.layouts[0])+(N?`. After ${shown} moves: ${tell(p,D.layouts[shown]).split(": ").slice(1).join(": ")}`:"")});
+if(N){$("k").oninput=e=>show(+e.target.value);show(N)}
+DashMotion.init();
+</script>
+</body>
+</html>
